@@ -1,0 +1,51 @@
+#!/bin/bash
+
+docker-apt-install shunit2 || exit 1
+
+function oneTimeSetUp()
+{
+	/usr/bin/supervisord --configuration=/etc/supervisor/supervisord.conf &
+	supervisor_pid=${!}
+	curl --silent --max-time 5 --retry 5 --retry-connrefused --retry-delay 1 \
+		--output /dev/null http://localhost/
+}
+
+function oneTimeTearDown()
+{
+	[[ -n "${supervisor_pid}" ]] || return 0
+	kill "${supervisor_pid}"
+	wait "${supervisor_pid}"
+	unset supervisor_pid
+}
+
+function testHttpRedirect()
+{
+	local response
+	response="$(curl --silent --show-error --max-time 5 \
+		--output /dev/null --write-out '%{http_code} %{redirect_url}' http://localhost/hello.html)"
+	assertEquals "Redirect HTTP to HTTPS" "301 https://localhost/hello.html" "${response}"
+}
+
+function checkPage()
+{
+	local response
+	response="$(curl --fail --silent --show-error --max-time 5 "https://localhost/hello.${1}")"
+	assertContains "Render hello.${1}" "${response}" "<p>Hello ${1^^} World!</p>"
+}
+
+function testStaticHTML()
+{
+	checkPage html
+}
+
+function testFastCGI()
+{
+	checkPage cgi
+}
+
+function testPHP()
+{
+	checkPage php
+}
+
+source /usr/bin/shunit2

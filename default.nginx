@@ -36,7 +36,7 @@ server {
 		fastcgi_split_path_info ^(.+\.php)(/.+)$;
 		include fastcgi.conf;
 		fastcgi_index index.php;
-		fastcgi_pass unix:/var/run/php/php8.1-fpm.sock;
+		fastcgi_pass unix:/var/run/php/php8.5-fpm.sock;
 	}
 }
 
